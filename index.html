@@ -243,7 +243,7 @@ const date = (t, o) => new Date(t).toLocaleDateString('de-DE', o);
 /* ---------- Daten ---------- */
 const KEY = 'myGymTracker.v1', TKEY = 'myGymTracker.timer';
 const mkEx = (name, sets = 3, reps = 10, rest = 90, warm = 0) => ({id: uid(), name, warm, sets, reps, rest});
-const SEED = 2;
+const SEED = 3;
 const pushPull = () => [
   {id: uid(), name: 'Push', exercises: [
     mkEx('Schrägbank', 2, 8, 120, 1), mkEx('Dips', 2, 8, 120), mkEx('Butterflies', 2, 10, 90, 1),
@@ -256,18 +256,18 @@ const pushPull = () => [
 const OLD_PUSH = 'Bankdrücken4|Schrägbankdrücken Kurzhantel3|Schulterdrücken3|Seitheben3|Trizepsdrücken am Kabel3';
 function migrate(d) {
   if (d.seed >= SEED) return d;
-  const add = pushPull(), old = d.plans.findIndex(p => p.name === 'Push' && p.exercises.map(e => e.name + e.sets).join('|') === OLD_PUSH);
-  if (old >= 0) add[0].id = d.plans.splice(old, 1)[0].id;
-  for (const p of add) if (d.plans.some(q => q.name.toLowerCase() === p.name.toLowerCase())) p.name += ' (neu)';
-  d.plans.unshift(...add); d.seed = SEED; return d;
+  if (d.seed < 2) {
+    const add = pushPull(), old = d.plans.findIndex(p => p.name === 'Push' && p.exercises.map(e => e.name + e.sets).join('|') === OLD_PUSH);
+    if (old >= 0) add[0].id = d.plans.splice(old, 1)[0].id;
+    for (const p of add) if (d.plans.some(q => q.name.toLowerCase() === p.name.toLowerCase())) p.name += ' (neu)';
+    d.plans.unshift(...add);
+  }
+  d.plans = d.plans.filter(p => p.name !== 'Ganzkörper');   // Beispielplan entfällt, Verlauf bleibt
+  d.seed = SEED; return d;
 }
 const defSettings = () => ({sound: true, vib: true, timerSec: 90, work: 40, pause: 20, rounds: 8});
 const defaults = () => ({
-  seed: SEED, plans: [...pushPull(),
-    {id: uid(), name: 'Ganzkörper', exercises: [
-      mkEx('Kniebeuge', 3, 8, 120), mkEx('Bankdrücken', 3, 8, 120), mkEx('Rudern am Kabel', 3, 10, 90),
-      mkEx('Schulterdrücken', 3, 10, 90), mkEx('Beinbeuger', 3, 12, 60), mkEx('Plank (Sek.)', 3, 45, 60)]}
-  ], history: [], active: null, settings: defSettings()
+  seed: SEED, plans: pushPull(), history: [], active: null, settings: defSettings()
 });
 // Alles, was von außen kommt (Speicher, Import), auf eine gültige Form bringen
 const arr = x => Array.isArray(x) ? x : [];
